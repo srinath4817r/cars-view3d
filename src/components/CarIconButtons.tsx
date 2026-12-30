@@ -187,8 +187,9 @@ export const MiniCarSwatch: React.FC<{
     onClick={onClick}
     style={{
       position: 'relative',
-      height: 36,
-      borderRadius: 8,
+      height: 42,
+      width: '100%',
+      borderRadius: 9,
       overflow: 'hidden',
       background: snapshotUrl ? '#13151b' : active ? 'rgba(255,255,255,0.07)' : 'transparent',
       border: active ? `1.5px solid var(--amber-bright)` : '1px solid rgba(255,255,255,0.12)',

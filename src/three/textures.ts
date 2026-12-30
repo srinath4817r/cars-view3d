@@ -6,6 +6,8 @@ let cachedFloorTexture: THREE.CanvasTexture | null = null;
 let cachedConcreteTexture: THREE.CanvasTexture | null = null;
 let cachedCoveGlowTexture: THREE.CanvasTexture | null = null;
 let cachedWarmConcretePanel: THREE.CanvasTexture | null = null;
+let cachedDomeFloorTex: THREE.CanvasTexture | null = null;
+let cachedPlasmaRingTex: THREE.CanvasTexture | null = null;
 
 export function getCarbonFiberTexture(): { map: THREE.CanvasTexture; bump: THREE.CanvasTexture } {
   if (cachedCarbonTexture && cachedCarbonBump) {
@@ -240,5 +242,109 @@ export function getCoveGlowTexture(): THREE.CanvasTexture {
   tex.wrapT = THREE.ClampToEdgeWrapping;
   tex.colorSpace = THREE.SRGBColorSpace;
   cachedCoveGlowTexture = tex;
+  return tex;
+}
+
+/**
+ * Dark reflective architectural dome floor with crisp recessed tile grid lines.
+ */
+export function getDomeGridFloorTexture(): THREE.CanvasTexture {
+  if (cachedDomeFloorTex) return cachedDomeFloorTex;
+  const size = 512;
+  const c = size / 2;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d')!;
+  ctx.clearRect(0, 0, size, size);
+
+  // Subtle dark brushed floor that fades smoothly to 0 alpha before edges (zero hard seam!)
+  const bg = ctx.createRadialGradient(c, c, c * 0.18, c, c, c * 0.96);
+  bg.addColorStop(0.0, 'rgba(20,22,28,0.92)');
+  bg.addColorStop(0.55, 'rgba(14,16,20,0.68)');
+  bg.addColorStop(0.84, 'rgba(10,11,14,0.22)');
+  bg.addColorStop(1.0, 'rgba(8,9,12,0.0)');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, size, size);
+
+  // Crisp subtle tile grid clipped softly by radial destination-in mask
+  ctx.strokeStyle = 'rgba(255,255,255,0.065)';
+  ctx.lineWidth = 1.5;
+  const step = 64;
+  for (let i = 0; i <= size; i += step) {
+    ctx.beginPath();
+    ctx.moveTo(i, 0);
+    ctx.lineTo(i, size);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(0, i);
+    ctx.lineTo(size, i);
+    ctx.stroke();
+  }
+  ctx.globalCompositeOperation = 'destination-in';
+  const mask = ctx.createRadialGradient(c, c, c * 0.3, c, c, c * 0.98);
+  mask.addColorStop(0.0, 'rgba(255,255,255,1)');
+  mask.addColorStop(0.7, 'rgba(255,255,255,0.75)');
+  mask.addColorStop(1.0, 'rgba(255,255,255,0)');
+  ctx.fillStyle = mask;
+  ctx.fillRect(0, 0, size, size);
+  ctx.globalCompositeOperation = 'source-over';
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  cachedDomeFloorTex = tex;
+  return tex;
+}
+
+/**
+ * Multi-ring glowing plasma energy halo texture for the Dome Showroom turntable.
+ * Tinted dynamically at runtime via material.color to match the active car!
+ */
+export function getPlasmaRingTexture(): THREE.CanvasTexture {
+  if (cachedPlasmaRingTex) return cachedPlasmaRingTex;
+  const size = 512;
+  const c = size / 2;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d')!;
+  ctx.clearRect(0, 0, size, size);
+
+  // Soft outer plasma bloom
+  const g1 = ctx.createRadialGradient(c, c, c * 0.56, c, c, c * 0.99);
+  g1.addColorStop(0.0, 'rgba(255,255,255,0)');
+  g1.addColorStop(0.32, 'rgba(255,255,255,0.12)');
+  g1.addColorStop(0.55, 'rgba(255,255,255,0.52)');
+  g1.addColorStop(0.62, 'rgba(255,255,255,0.95)');
+  g1.addColorStop(0.68, 'rgba(255,255,255,0.28)');
+  g1.addColorStop(0.82, 'rgba(255,255,255,0.78)');
+  g1.addColorStop(0.86, 'rgba(255,255,255,0.18)');
+  g1.addColorStop(1.0, 'rgba(255,255,255,0)');
+  ctx.fillStyle = g1;
+  ctx.fillRect(0, 0, size, size);
+
+  // Razor-sharp inner concentric accent ring
+  ctx.strokeStyle = 'rgba(255,255,255,0.92)';
+  ctx.lineWidth = 3;
+  ctx.beginPath();
+  ctx.arc(c, c, c * 0.72, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // Subtle compass radial tick marks
+  ctx.strokeStyle = 'rgba(255,255,255,0.45)';
+  ctx.lineWidth = 1.5;
+  for (let i = 0; i < 48; i++) {
+    const a = (i / 48) * Math.PI * 2;
+    const r0 = c * (i % 6 === 0 ? 0.61 : 0.64);
+    const r1 = c * 0.67;
+    ctx.beginPath();
+    ctx.moveTo(c + Math.cos(a) * r0, c + Math.sin(a) * r0);
+    ctx.lineTo(c + Math.cos(a) * r1, c + Math.sin(a) * r1);
+    ctx.stroke();
+  }
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  cachedPlasmaRingTex = tex;
   return tex;
 }

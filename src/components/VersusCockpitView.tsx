@@ -1,20 +1,18 @@
 import React, { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import { Eye, Pause, Play, RotateCcw } from 'lucide-react';
+import { ArrowRight, Eye, RotateCcw } from 'lucide-react';
 import { getPaintById, type CarModelSpec } from '../data/cars';
 import { createUniversalCarRig } from '../three/universalCarLoader';
 import type { CarRig } from '../three/types';
 import { getStudioFloorTexture } from '../three/textures';
 import { disposeSharedEnv, getGpuProfile, getSharedEnvTexture } from '../three/gpuProfile';
-import { exhaustAudio } from '../audio/exhaustSynth';
 import { BarTipCar } from './CarIconButtons';
 import {
   captureSingleSideSnapshot,
   getCachedSideThumb,
   hydrateCachedSnapshots,
 } from '../three/capturePhotoSheet';
-import { ArrowRight } from 'lucide-react';
 
 interface VersusCockpitViewProps {
   cars: CarModelSpec[];
@@ -46,7 +44,6 @@ export const VersusCockpitView: React.FC<VersusCockpitViewProps> = ({ cars, onEx
   const [syncRotation, setSyncRotation] = useState(true);
   const [syncDeg, setSyncDeg] = useState(0);
   const [topView, setTopView] = useState(false);
-  const [playingSide, setPlayingSide] = useState<'left' | 'right' | null>(null);
   const [leftThumb, setLeftThumb] = useState<string | null>(null);
   const [rightThumb, setRightThumb] = useState<string | null>(null);
 
@@ -79,8 +76,6 @@ export const VersusCockpitView: React.FC<VersusCockpitViewProps> = ({ cars, onEx
   const rightPaint = getPaintById(right.defaultPaintId);
   const leftAccent = leftPaint.uiBright;
   const rightAccent = rightPaint.uiBright;
-
-  useEffect(() => () => exhaustAudio.stop(), []);
 
   const mountStage = (
     container: HTMLDivElement,
@@ -426,16 +421,6 @@ export const VersusCockpitView: React.FC<VersusCockpitViewProps> = ({ cars, onEx
     rightDirtyRef.current = true;
   };
 
-  const toggleSound = (side: 'left' | 'right', car: CarModelSpec) => {
-    if (playingSide === side) {
-      exhaustAudio.stop();
-      setPlayingSide(null);
-    } else {
-      setPlayingSide(side);
-      exhaustAudio.playRev(car.exhaustType, `vs-${side}-${car.id}`, () => setPlayingSide(null));
-    }
-  };
-
   const metrics = [
     {
       label: '0-100 KM/H',
@@ -603,40 +588,6 @@ export const VersusCockpitView: React.FC<VersusCockpitViewProps> = ({ cars, onEx
                 </div>
               </div>
             ))}
-          </div>
-
-          <div style={{ marginTop: 'auto', borderTop: '1px solid var(--border-subtle)', paddingTop: 12, display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-            {([
-              { side: 'left' as const, target: left, accent: leftAccent },
-              { side: 'right' as const, target: right, accent: rightAccent },
-            ]).map(({ side, target, accent }) => {
-              const active = playingSide === side;
-              return (
-                <button
-                  key={side}
-                  type="button"
-                  onClick={() => toggleSound(side, target)}
-                  style={{
-                    padding: '9px 10px',
-                    borderRadius: 999,
-                    background: active ? `${accent}26` : `${accent}12`,
-                    border: `1px solid ${active ? accent : `${accent}77`}`,
-                    boxShadow: active ? `0 0 16px ${accent}55` : 'none',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: 6,
-                    fontSize: 9.5,
-                    fontWeight: 700,
-                    letterSpacing: '0.05em',
-                    color: '#fff',
-                  }}
-                >
-                  {active ? <Pause size={11} color={accent} /> : <Play size={11} color={accent} />}
-                  <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{target.shortPill}</span>
-                </button>
-              );
-            })}
           </div>
         </div>
 

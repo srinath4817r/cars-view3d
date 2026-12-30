@@ -6,7 +6,6 @@ import type { CarModelSpec, PaintFinish } from '../data/cars';
 import { createUniversalCarRig } from '../three/universalCarLoader';
 import { getStudioFloorTexture } from '../three/textures';
 import { disposeSharedEnv, getGpuProfile, getSharedEnvTexture } from '../three/gpuProfile';
-import { exhaustAudio } from '../audio/exhaustSynth';
 import {
   captureCarPhotoBundle,
   getCachedSnapshots,
@@ -43,7 +42,6 @@ export const AeroLabView: React.FC<AeroLabViewProps> = ({ car, paint }) => {
   const [drivetrainOn, setDrivetrainOn] = useState(false);
   const [windSpeed, setWindSpeed] = useState(280);
   const [running, setRunning] = useState(true);
-  const [playingAudio, setPlayingAudio] = useState(false);
   const [snapshots, setSnapshots] = useState<CarSnapshotBundle | null>(null);
 
   const stateRef = useRef({ aeroOn, xrayOn, thermalOn, vortexOn, drivetrainOn, windSpeed, running });
@@ -52,8 +50,6 @@ export const AeroLabView: React.FC<AeroLabViewProps> = ({ car, paint }) => {
   useEffect(() => {
     dirtyRef.current = true;
   }, [aeroOn, xrayOn, thermalOn, vortexOn, drivetrainOn, windSpeed, running]);
-
-  useEffect(() => () => exhaustAudio.stop(), []);
 
   const speedRatio = windSpeed / 300;
   const liveDownforce = Math.round(car.downforceAt300 * speedRatio * speedRatio);
@@ -301,16 +297,6 @@ export const AeroLabView: React.FC<AeroLabViewProps> = ({ car, paint }) => {
       if (renderer.domElement.parentNode === container) container.removeChild(renderer.domElement);
     };
   }, [car, paint]);
-
-  const toggleSound = () => {
-    if (playingAudio) {
-      exhaustAudio.stop();
-      setPlayingAudio(false);
-    } else {
-      setPlayingAudio(true);
-      exhaustAudio.playRev(car.exhaustType, `aero-${car.id}`, () => setPlayingAudio(false));
-    }
-  };
 
   const callouts = [
     { label: car.engine, top: '26%', left: '37%' },
@@ -561,27 +547,6 @@ export const AeroLabView: React.FC<AeroLabViewProps> = ({ car, paint }) => {
             <circle cx={(windSpeed / 400) * 200} cy={54 - Math.pow(windSpeed / 400, 2) * 46} r="4" fill="#fff" stroke="#f59e2d" strokeWidth="2" />
           </svg>
         </div>
-
-        <button
-          type="button"
-          onClick={toggleSound}
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 10,
-            padding: '10px 12px',
-            borderRadius: 10,
-            background: 'rgba(245,158,45,0.08)',
-            border: `1px solid ${playingAudio ? 'var(--border-amber-bright)' : 'var(--border-subtle)'}`,
-          }}
-        >
-          <span style={{ width: 28, height: 28, borderRadius: '50%', background: 'linear-gradient(135deg, #ffc46e, #f59e2d)', color: '#120d06', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-            {playingAudio ? <Pause size={13} /> : <Play size={13} style={{ marginLeft: 1 }} />}
-          </span>
-          <span style={{ fontFamily: 'var(--font-mono)', fontSize: 10, letterSpacing: '0.12em', color: 'var(--amber-bright)' }}>
-            {playingAudio ? 'PLAYING REV...' : 'ENGINE REV SOUND'}
-          </span>
-        </button>
       </aside>
     </section>
   );
