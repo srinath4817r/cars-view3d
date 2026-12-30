@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <defs>
+    <linearGradient id="crestGold" x1="8" y1="12" x2="56" y2="52" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffe6b3"/>
+      <stop offset="50%" stop-color="#f59e2d"/>
+      <stop offset="100%" stop-color="#b85d0b"/>
+    </linearGradient>
+    <linearGradient id="crestEdge" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.85"/>
+      <stop offset="100%" stop-color="#f59e2d" stop-opacity="0.3"/>
+    </linearGradient>
+  </defs>
+  <!-- Sculpted open aerodynamic V-wing emblem (NO cables, NO box/rectangle) -->
+  <path d="M6 21L21 25L32 41L43 25L58 21L46 37L32 51L18 37L6 21Z" fill="url(#crestGold)"/>
+  <path d="M13 24.5L23.5 27.5L32 39.2L40.5 27.5L51 24.5L42.8 34.8L32 45.4L21.2 34.8L13 24.5Z" fill="#0b0c0e"/>
+  <!-- Sleek aerodynamic speedline / roof contour inside crest -->
+  <path d="M17 22.5C22 17 27.5 14.5 32 14.5C36.5 14.5 42 17 47 22.5C41.5 19.6 36.8 18.6 32 18.6C27.2 18.6 22.5 19.6 17 22.5Z" fill="url(#crestGold)"/>
+  <!-- Precision apex center diamond -->
+  <path d="M32 23L36 29L32 35L28 29L32 23Z" fill="url(#crestEdge)"/>
+</svg>

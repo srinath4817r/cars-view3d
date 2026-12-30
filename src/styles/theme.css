@@ -1,0 +1,569 @@
+/* ============================================================================
+   CARSVIEW — STRICTLY LOCKED OBSIDIAN & WARM AMBER SHOWROOM THEME
+   Explicitly resists browser auto-dark / forced-color / Dark Reader inversion.
+   ============================================================================ */
+
+:root {
+  color-scheme: only dark;
+  forced-color-adjust: none;
+
+  /* Core Obsidian Palette (from reference gallery) */
+  --bg-void: #08090b;
+  --bg-obsidian: #0b0c0e;
+  --bg-charcoal: #111317;
+  --bg-surface: rgba(18, 20, 24, 0.84);
+  --bg-surface-strong: rgba(15, 17, 21, 0.94);
+  --bg-glass-hover: rgba(30, 33, 39, 0.9);
+  --bg-pill: rgba(255, 255, 255, 0.045);
+
+  /* Architectural Borders */
+  --border-subtle: rgba(255, 255, 255, 0.085);
+  --border-strong: rgba(255, 255, 255, 0.16);
+  --border-amber: rgba(245, 158, 45, 0.45);
+  --border-amber-bright: rgba(255, 191, 98, 0.78);
+
+  /* Warm Amber-Gold Accent System (dynamically overridden when user picks a car paint color!) */
+  --amber: #f59e2d;
+  --amber-bright: #ffbe63;
+  --amber-deep: #c97114;
+  --amber-glow: rgba(245, 158, 45, 0.28);
+  --amber-soft: rgba(245, 158, 45, 0.12);
+
+  /* Status & Telemetry Accents */
+  --teal-xray: #57c5e6;
+  --crimson-accent: #e14249;
+  --emerald-live: #4ade80;
+
+  /* Typography */
+  --text-primary: #f4f1ea;
+  --text-secondary: #b4b2ab;
+  --text-muted: #7f8187;
+  --text-on-amber: #120d06;
+
+  --font-display: 'Space Grotesk', system-ui, -apple-system, sans-serif;
+  --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+
+  /* Radii */
+  --radius-xs: 6px;
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 18px;
+  --radius-pill: 999px;
+
+  /* Elevation */
+  --shadow-glass: 0 24px 60px rgba(0, 0, 0, 0.52), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --shadow-amber: 0 0 28px rgba(245, 158, 45, 0.34), 0 8px 24px rgba(0, 0, 0, 0.42);
+  --nav-height: 70px;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  forced-color-adjust: none;
+}
+
+html,
+body,
+#root {
+  width: 100%;
+  min-height: 100%;
+  background-color: var(--bg-obsidian) !important;
+  color: var(--text-primary) !important;
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden;
+  color-scheme: only dark;
+}
+
+button,
+input,
+select,
+textarea {
+  font-family: inherit;
+  color: inherit;
+  background: transparent;
+  border: none;
+  outline: none;
+}
+
+button {
+  cursor: pointer;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* Custom subtle scrollbars */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #0a0b0d;
+}
+
+::-webkit-scrollbar-thumb {
+  background: rgba(245, 158, 45, 0.28);
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(245, 158, 45, 0.52);
+}
+
+/* Glass panel helpers */
+.glass-panel {
+  background: linear-gradient(180deg, rgba(24, 26, 31, 0.84) 0%, rgba(13, 15, 18, 0.88) 100%);
+  border: 1px solid var(--border-subtle);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow: var(--shadow-glass);
+}
+
+.amber-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: linear-gradient(135deg, var(--amber-bright) 0%, var(--amber) 54%, var(--amber-deep) 100%);
+  color: var(--text-on-amber);
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  /* Soft flowing coupe-profile curve */
+  border-radius: 999px 999px 14px 14px / 22px 22px 10px 10px;
+  padding: 13px 26px;
+  box-shadow: 0 0 26px var(--amber-glow), 0 8px 24px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.42);
+  transition: transform 0.18s ease, box-shadow 0.18s ease, filter 0.18s ease;
+  white-space: nowrap;
+}
+
+.amber-btn::before {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 16%;
+  right: 16%;
+  height: 2px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.72), transparent);
+  pointer-events: none;
+}
+
+.amber-btn:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.07);
+  box-shadow: 0 0 34px var(--amber-glow), 0 10px 26px rgba(0, 0, 0, 0.5);
+}
+
+.amber-btn:active {
+  transform: translateY(0);
+}
+
+.amber-btn.pill {
+  border-radius: 999px 999px 14px 14px / 22px 22px 10px 10px;
+}
+
+.ghost-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: rgba(255, 255, 255, 0.055);
+  border: 1px solid var(--border-strong);
+  color: var(--text-primary);
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 12px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  border-radius: 999px 999px 14px 14px / 20px 20px 10px 10px;
+  padding: 11px 22px;
+  backdrop-filter: blur(12px);
+  transition: background 0.18s ease, border-color 0.18s ease, color 0.18s ease, transform 0.18s ease;
+  white-space: nowrap;
+}
+
+.ghost-btn::before {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 20%;
+  right: 20%;
+  height: 1.5px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent, var(--amber-bright), transparent);
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+.ghost-btn:hover {
+  background: var(--amber-soft);
+  border-color: var(--amber);
+  color: var(--amber-bright);
+  transform: translateY(-1px);
+}
+
+.ghost-btn.active {
+  background: var(--amber-soft);
+  border-color: var(--amber-bright);
+  color: var(--amber-bright);
+  box-shadow: 0 0 20px var(--amber-glow);
+}
+
+/* Soft Road-Track Sliders with Sweeping Supercar Silhouette Thumb */
+input[type='range'].studio-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 4px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--amber-soft), rgba(255, 255, 255, 0.22), var(--amber-soft));
+  cursor: pointer;
+}
+
+input[type='range'].studio-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 44px;
+  height: 20px;
+  border: 1px solid var(--border-amber-bright);
+  border-radius: 6px;
+  background-color: #13151b;
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: cover;
+  background-image: var(--slider-car-img, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 26' fill='none'%3E%3Cpath d='M4 19C6 15 11 12 20 11C28 7 37 5 46 8C51 10 56 12 60 11C57 14 54 15 50 16H14C9 16 6 17 4 19Z' fill='%23ffbe63'/%3E%3Cpath d='M23 11C29 8 36 7 43 9C39 11 31 12 23 11Z' fill='%230b0c0e'/%3E%3Ccircle cx='16' cy='18' r='4.2' fill='%230b0c0e' stroke='%23ffbe63' stroke-width='2'/%3E%3Ccircle cx='48' cy='18' r='4.2' fill='%230b0c0e' stroke='%23ffbe63' stroke-width='2'/%3E%3C/svg%3E"));
+  box-shadow: 0 0 10px var(--amber-glow);
+  transition: transform 0.14s ease;
+  cursor: grab;
+}
+
+input[type='range'].studio-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.16);
+}
+
+input[type='range'].studio-slider::-moz-range-thumb {
+  width: 44px;
+  height: 20px;
+  border: 1px solid var(--border-amber-bright);
+  border-radius: 6px;
+  background-color: #13151b;
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: cover;
+  background-image: var(--slider-car-img, url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 26' fill='none'%3E%3Cpath d='M4 19C6 15 11 12 20 11C28 7 37 5 46 8C51 10 56 12 60 11C57 14 54 15 50 16H14C9 16 6 17 4 19Z' fill='%23ffbe63'/%3E%3Cpath d='M23 11C29 8 36 7 43 9C39 11 31 12 23 11Z' fill='%230b0c0e'/%3E%3Ccircle cx='16' cy='18' r='4.2' fill='%230b0c0e' stroke='%23ffbe63' stroke-width='2'/%3E%3Ccircle cx='48' cy='18' r='4.2' fill='%230b0c0e' stroke='%23ffbe63' stroke-width='2'/%3E%3C/svg%3E"));
+  box-shadow: 0 0 10px var(--amber-glow);
+  cursor: grab;
+}
+
+/* Soft Curved Toggle Switches with Miniature Sliding Car Silhouette Knob */
+.studio-toggle {
+  position: relative;
+  width: 52px;
+  height: 24px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  transition: background 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+  flex-shrink: 0;
+}
+
+.studio-toggle::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 28px;
+  height: 16px;
+  border-radius: 999px;
+  background-color: rgba(20, 22, 26, 0.85);
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 24px 12px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 26' fill='none'%3E%3Cpath d='M5 18C7 14 13 11 21 10C28 6 37 5 46 8C51 10 56 11 59 10C56 13 53 15 49 16H14C10 16 7 17 5 18Z' stroke='%23e8e4dc' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3Ccircle cx='17' cy='18' r='3.6' fill='%23e8e4dc'/%3E%3Ccircle cx='47' cy='18' r='3.6' fill='%23e8e4dc'/%3E%3C/svg%3E");
+  transition: transform 0.24s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.22s ease;
+}
+
+.studio-toggle.on {
+  background: linear-gradient(90deg, var(--amber-deep), var(--amber-bright));
+  border-color: var(--amber-bright);
+  box-shadow: 0 0 18px var(--amber-glow);
+}
+
+.studio-toggle.on::after {
+  transform: translateX(18px);
+  background-color: rgba(12, 13, 16, 0.92);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 26' fill='none'%3E%3Cpath d='M5 18C7 14 13 11 21 10C28 6 37 5 46 8C51 10 56 11 59 10C56 13 53 15 49 16H14C10 16 7 17 5 18Z' fill='%23fff6e0'/%3E%3Ccircle cx='17' cy='18' r='3.6' fill='%23ffbe63'/%3E%3Ccircle cx='47' cy='18' r='3.6' fill='%23ffbe63'/%3E%3C/svg%3E");
+}
+
+/* Per-car slider thumb & toggle knob: Audi A7 Sportback (4-door fastback, no wing) */
+:root[data-car='a7'] input[type='range'].studio-slider::-webkit-slider-thumb {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 24' fill='none'%3E%3Cpath d='M3 17C5 13 10 10 18 9.5C25 5.5 34 4.5 44 6C49 7 53 9.5 58 11C61 12.5 61 16 59 17.5H50A4 4 0 0 0 42 17.5H20A4 4 0 0 0 12 17.5H5Z' fill='%2372e3fa'/%3E%3Cpath d='M21 9.5C27 6 35 5.5 43 7C40 9 30 9.8 21 9.5Z' fill='%230b0c0e'/%3E%3Ccircle cx='16' cy='17.5' r='3.8' fill='%230b0c0e' stroke='%2372e3fa' stroke-width='1.8'/%3E%3Ccircle cx='46' cy='17.5' r='3.8' fill='%230b0c0e' stroke='%2372e3fa' stroke-width='1.8'/%3E%3C/svg%3E");
+}
+
+:root[data-car='a7'] input[type='range'].studio-slider::-moz-range-thumb {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 24' fill='none'%3E%3Cpath d='M3 17C5 13 10 10 18 9.5C25 5.5 34 4.5 44 6C49 7 53 9.5 58 11C61 12.5 61 16 59 17.5H50A4 4 0 0 0 42 17.5H20A4 4 0 0 0 12 17.5H5Z' fill='%2372e3fa'/%3E%3Cpath d='M21 9.5C27 6 35 5.5 43 7C40 9 30 9.8 21 9.5Z' fill='%230b0c0e'/%3E%3Ccircle cx='16' cy='17.5' r='3.8' fill='%230b0c0e' stroke='%2372e3fa' stroke-width='1.8'/%3E%3Ccircle cx='46' cy='17.5' r='3.8' fill='%230b0c0e' stroke='%2372e3fa' stroke-width='1.8'/%3E%3C/svg%3E");
+}
+
+:root[data-car='a7'] .studio-toggle.on::after {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 24' fill='none'%3E%3Cpath d='M3 17C5 13 10 10 18 9.5C25 5.5 34 4.5 44 6C49 7 53 9.5 58 11C61 12.5 61 16 59 17.5H50A4 4 0 0 0 42 17.5H20A4 4 0 0 0 12 17.5H5Z' fill='%23e8fbff'/%3E%3Ccircle cx='16' cy='17.5' r='3.8' fill='%2372e3fa'/%3E%3Ccircle cx='46' cy='17.5' r='3.8' fill='%2372e3fa'/%3E%3C/svg%3E");
+}
+
+/* Top Navbar */
+.topbar {
+  position: fixed;
+  top: 14px;
+  left: 20px;
+  right: 20px;
+  height: var(--nav-height);
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 22px;
+  border-radius: var(--radius-md);
+  background: linear-gradient(180deg, rgba(20, 21, 25, 0.82) 0%, rgba(12, 13, 16, 0.88) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+}
+
+.topbar-nav {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.nav-link {
+  position: relative;
+  padding: 9px 14px;
+  font-size: 13px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+  color: var(--text-secondary);
+  border-radius: var(--radius-pill);
+  transition: color 0.2s ease, background 0.2s ease;
+  white-space: nowrap;
+}
+
+.nav-link:hover {
+  color: var(--text-primary);
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.nav-link.active {
+  color: var(--text-primary);
+  background: rgba(245, 158, 45, 0.11);
+}
+
+.nav-link.active::after {
+  content: '';
+  position: absolute;
+  left: 16px;
+  right: 16px;
+  bottom: 2px;
+  height: 2px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent, var(--amber-bright), transparent);
+}
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.icon-btn {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text-secondary);
+  border: 1px solid transparent;
+  transition: color 0.2s ease, background 0.2s ease, border-color 0.2s ease;
+}
+
+.icon-btn:hover {
+  color: var(--amber-bright);
+  background: rgba(245, 158, 45, 0.1);
+  border-color: rgba(245, 158, 45, 0.28);
+}
+
+/* Keyframe animations */
+@keyframes pulseDot {
+  0%, 100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.55;
+    transform: scale(0.84);
+  }
+}
+
+@keyframes floatSubtle {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+
+@keyframes cableSwing {
+  0% { transform: rotate(-6deg) translateY(0px); }
+  50% { transform: rotate(5deg) translateY(-4px); }
+  100% { transform: rotate(-6deg) translateY(0px); }
+}
+
+@keyframes sheenSweep {
+  0% { transform: translateX(-140%) skewX(-22deg); }
+  100% { transform: translateX(260%) skewX(-22deg); }
+}
+
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes liquidScroll {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+
+@keyframes domeTitleFall {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -68%) scale(0.92);
+    filter: blur(8px);
+  }
+  60% {
+    opacity: 1;
+    transform: translate(-50%, -46%) scale(1.03);
+    filter: blur(0px);
+  }
+  100% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+    filter: blur(0px);
+  }
+}
+
+@keyframes viewEnter {
+  0% {
+    opacity: 0;
+    transform: translateY(14px) scale(0.992);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.liquid-wave-back {
+  animation: liquidScroll 4.6s linear infinite;
+}
+
+.liquid-wave-front {
+  animation: liquidScroll 3.1s linear infinite reverse;
+}
+
+.dome-title-drop {
+  animation: domeTitleFall 0.68s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.view-transition {
+  animation: viewEnter 0.42s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.hide-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.hide-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.animate-fade-up {
+  animation: fadeInUp 0.65s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.live-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--amber);
+  box-shadow: 0 0 10px var(--amber);
+  animation: pulseDot 2s infinite ease-in-out;
+}
+
+/* Responsive layout helpers for tablet & mobile */
+@media (max-width: 1120px) {
+  .topbar {
+    left: 12px;
+    right: 12px;
+    padding: 0 14px;
+  }
+  .nav-link {
+    padding: 8px 10px;
+    font-size: 12px;
+  }
+}
+
+@media (max-width: 860px) {
+  .topbar {
+    height: auto;
+    min-height: 60px;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 10px 12px;
+  }
+  .topbar-nav {
+    display: flex;
+    width: 100%;
+    overflow-x: auto;
+    padding-bottom: 2px;
+    gap: 4px;
+    scrollbar-width: none;
+  }
+  .topbar-nav::-webkit-scrollbar {
+    display: none;
+  }
+  .nav-link {
+    padding: 6px 11px;
+    font-size: 11.5px;
+    border-radius: 12px 4px 12px 4px;
+  }
+  .responsive-split {
+    grid-template-columns: 1fr !important;
+    padding-top: 126px !important;
+  }
+  .responsive-panel {
+    position: relative !important;
+    top: auto !important;
+    left: auto !important;
+    right: auto !important;
+    bottom: auto !important;
+    width: 100% !important;
+    margin-top: 12px;
+  }
+}

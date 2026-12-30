@@ -1,0 +1,23 @@
+# Dependencies
+node_modules/
+
+# Build output
+dist/
+dist-ssr/
+
+# Local environment & secrets
+.env
+.env.*
+!.env.example
+
+# Vercel & editor metadata
+.vercel/
+.vscode/
+.idea/
+*.log
+*.local
+.DS_Store
+Thumbs.db
+
+# Unused generated images from earlier experiment
+public/images/
