@@ -586,8 +586,16 @@ export const EXTERNAL_MODEL_SOURCES: {
   url: string;
 }[] = [];
 
-export function formatCurrency(amount: number): string {
-  return '$' + amount.toLocaleString('en-US');
+const USD_TO_INR = 84;
+const inrFormatter = new Intl.NumberFormat('en-IN', {
+  style: 'currency',
+  currency: 'INR',
+  maximumFractionDigits: 0,
+});
+
+export function formatCurrency(amountUsd: number): string {
+  const inr = Math.round((amountUsd * USD_TO_INR) / 1000) * 1000;
+  return inrFormatter.format(inr);
 }
 
 export function getPaintById(id: string): PaintFinish {

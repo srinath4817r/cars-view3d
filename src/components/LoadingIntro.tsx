@@ -3,30 +3,33 @@ import { BrandLogo } from './BrandLogo';
 
 interface LoadingIntroProps {
   progressPct: number;
+  cachedDone: number;
+  cachedTotal: number;
   ready: boolean;
   onComplete: () => void;
 }
 
 /**
- * Fluid liquid-filling loading screen featuring the Brabus G-Wagon crest emblem.
- * Shows "Loading the 3D models" and "Wait for a few seconds to load the 3D models"
- * and smoothly reveals the Dome Showroom once the active model finishes loading.
+ * Fluid liquid-filling loading screen featuring the CARSVIEW emblem.
+ * Pre-caches all 3D models into Browser Cache API so Showroom switches stay instant.
  */
 export const LoadingIntro: React.FC<LoadingIntroProps> = ({
   progressPct,
+  cachedDone,
+  cachedTotal,
   ready,
   onComplete,
 }) => {
   const [exiting, setExiting] = useState(false);
   const [visualPct, setVisualPct] = useState(8);
+  const [allowSkip, setAllowSkip] = useState(false);
 
-  // Smooth fluid liquid climb toward real load progress
   useEffect(() => {
-    const target = ready ? 100 : Math.max(12, Math.min(96, progressPct));
+    const target = ready ? 100 : Math.max(10, Math.min(98, progressPct));
     const t = window.setInterval(() => {
       setVisualPct((prev) => {
         if (prev >= target) return prev;
-        const step = Math.max(1.2, (target - prev) * 0.22);
+        const step = Math.max(1.2, (target - prev) * 0.24);
         return Math.min(target, prev + step);
       });
     }, 32);
@@ -34,26 +37,26 @@ export const LoadingIntro: React.FC<LoadingIntroProps> = ({
   }, [progressPct, ready]);
 
   useEffect(() => {
+    const t = window.setTimeout(() => setAllowSkip(true), 2200);
+    return () => window.clearTimeout(t);
+  }, []);
+
+  useEffect(() => {
     if (ready && visualPct >= 98 && !exiting) {
       setExiting(true);
-      const t = window.setTimeout(onComplete, 420);
+      const t = window.setTimeout(onComplete, 380);
       return () => window.clearTimeout(t);
     }
   }, [ready, visualPct, exiting, onComplete]);
 
-  // Safety timeout so users never get stuck even on slow mobile connections
-  useEffect(() => {
-    const safety = window.setTimeout(() => {
-      if (!exiting) {
-        setExiting(true);
-        window.setTimeout(onComplete, 360);
-      }
-    }, 9000);
-    return () => window.clearTimeout(safety);
-  }, [exiting, onComplete]);
-
   const pctRounded = Math.round(visualPct);
-  const liquidTop = 100 - visualPct; // 100 = empty (bottom), 0 = full (top)
+  const liquidTop = 100 - visualPct;
+
+  const handleSkip = () => {
+    if (exiting) return;
+    setExiting(true);
+    window.setTimeout(onComplete, 260);
+  };
 
   return (
     <div
@@ -69,10 +72,9 @@ export const LoadingIntro: React.FC<LoadingIntroProps> = ({
         justifyContent: 'center',
         opacity: exiting ? 0 : 1,
         pointerEvents: exiting ? 'none' : 'all',
-        transition: 'opacity 0.42s cubic-bezier(0.22, 1, 0.36, 1)',
+        transition: 'opacity 0.38s cubic-bezier(0.22, 1, 0.36, 1)',
       }}
     >
-      {/* Fluid Liquid-Filling Circular Chamber Behind Brabus G-Wagon Crest */}
       <div
         style={{
           position: 'relative',
@@ -90,7 +92,6 @@ export const LoadingIntro: React.FC<LoadingIntroProps> = ({
           marginBottom: 28,
         }}
       >
-        {/* Rising Liquid Wave Layer */}
         <div
           style={{
             position: 'absolute',
@@ -103,42 +104,21 @@ export const LoadingIntro: React.FC<LoadingIntroProps> = ({
             pointerEvents: 'none',
           }}
         >
-          {/* Back slow amber wave */}
           <svg
             viewBox="0 0 360 40"
             preserveAspectRatio="none"
             className="liquid-wave-back"
-            style={{
-              position: 'absolute',
-              top: -22,
-              left: 0,
-              width: '200%',
-              height: 26,
-            }}
+            style={{ position: 'absolute', top: -22, left: 0, width: '200%', height: 26 }}
           >
-            <path
-              d="M0 20 Q 45 2, 90 20 T 180 20 T 270 20 T 360 20 V 40 H 0 Z"
-              fill="rgba(245, 158, 45, 0.42)"
-            />
+            <path d="M0 20 Q 45 2, 90 20 T 180 20 T 270 20 T 360 20 V 40 H 0 Z" fill="rgba(245, 158, 45, 0.42)" />
           </svg>
-
-          {/* Front bright molten-gold wave */}
           <svg
             viewBox="0 0 360 40"
             preserveAspectRatio="none"
             className="liquid-wave-front"
-            style={{
-              position: 'absolute',
-              top: -16,
-              left: 0,
-              width: '200%',
-              height: 22,
-            }}
+            style={{ position: 'absolute', top: -16, left: 0, width: '200%', height: 22 }}
           >
-            <path
-              d="M0 18 Q 45 34, 90 18 T 180 18 T 270 18 T 360 18 V 40 H 0 Z"
-              fill="url(#cvLiquidGrad)"
-            />
+            <path d="M0 18 Q 45 34, 90 18 T 180 18 T 270 18 T 360 18 V 40 H 0 Z" fill="url(#cvLiquidGrad)" />
             <defs>
               <linearGradient id="cvLiquidGrad" x1="0" y1="0" x2="0" y2="1">
                 <stop offset="0%" stopColor="#ffd788" stopOpacity="0.92" />
@@ -146,8 +126,6 @@ export const LoadingIntro: React.FC<LoadingIntroProps> = ({
               </linearGradient>
             </defs>
           </svg>
-
-          {/* Liquid body fill */}
           <div
             style={{
               width: '100%',
@@ -158,13 +136,11 @@ export const LoadingIntro: React.FC<LoadingIntroProps> = ({
           />
         </div>
 
-        {/* Crisp Brabus G-Wagon Logo Centered Over Rising Fluid */}
         <div style={{ position: 'relative', zIndex: 4, filter: 'drop-shadow(0 6px 18px rgba(0,0,0,0.85))' }}>
-          <BrandLogo compact size={92} />
+          <BrandLogo compact size={90} />
         </div>
       </div>
 
-      {/* Liquid Filling Title */}
       <div
         style={{
           fontFamily: 'var(--font-display)',
@@ -195,15 +171,14 @@ export const LoadingIntro: React.FC<LoadingIntroProps> = ({
         style={{
           marginTop: 6,
           fontFamily: 'var(--font-mono)',
-          fontSize: 11,
+          fontSize: 10.5,
           letterSpacing: '0.1em',
           color: 'var(--text-secondary)',
         }}
       >
-        Wait for a few seconds to load the 3D models
+        Caching {cachedDone} / {cachedTotal} models &bull; Wait for a few seconds to load the 3D models
       </div>
 
-      {/* Slim fluid progress bar */}
       <div
         style={{
           marginTop: 16,
@@ -226,6 +201,17 @@ export const LoadingIntro: React.FC<LoadingIntroProps> = ({
           }}
         />
       </div>
+
+      {allowSkip && !ready && (
+        <button
+          type="button"
+          className="ghost-btn"
+          style={{ marginTop: 20, padding: '8px 18px', fontSize: 10.5, borderRadius: 999 }}
+          onClick={handleSkip}
+        >
+          Enter Showroom Now &rarr;
+        </button>
+      )}
     </div>
   );
 };

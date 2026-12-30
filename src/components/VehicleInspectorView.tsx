@@ -215,6 +215,13 @@ export const VehicleInspectorView: React.FC<VehicleInspectorViewProps> = ({
   const [loadError, setLoadError] = useState<string | null>(null);
   const [snapshotBundle, setSnapshotBundle] = useState<CarSnapshotBundle | null>(null);
   const [thumbMap, setThumbMap] = useState<Record<string, string>>({});
+  const dragStateRef = useRef<{ down: boolean; startX: number; scrollLeft: number; moved: boolean }>({
+    down: false,
+    startX: 0,
+    scrollLeft: 0,
+    moved: false,
+  });
+  const [isDraggingStrip, setIsDraggingStrip] = useState(false);
 
   const allowedPaints = car.factoryColorOnly
     ? []
@@ -689,19 +696,56 @@ export const VehicleInspectorView: React.FC<VehicleInspectorViewProps> = ({
         />
       )}
 
-      {/* Horizontal Scrollable Fleet Strip With Real 4K Brand Logos */}
+      {/* Horizontal Draggable + Wheel-Scrollable Fleet Strip With Real 4K Brand Logos */}
       <div
         ref={stripRef}
         className="hide-scrollbar"
+        onPointerDown={(e) => {
+          const el = stripRef.current;
+          if (!el) return;
+          dragStateRef.current = {
+            down: true,
+            startX: e.clientX,
+            scrollLeft: el.scrollLeft,
+            moved: false,
+          };
+          setIsDraggingStrip(true);
+        }}
+        onPointerMove={(e) => {
+          const el = stripRef.current;
+          const ds = dragStateRef.current;
+          if (!el || !ds.down) return;
+          const dx = e.clientX - ds.startX;
+          if (Math.abs(dx) > 5) ds.moved = true;
+          el.scrollLeft = ds.scrollLeft - dx;
+        }}
+        onPointerUp={() => {
+          dragStateRef.current.down = false;
+          setIsDraggingStrip(false);
+        }}
+        onPointerLeave={() => {
+          dragStateRef.current.down = false;
+          setIsDraggingStrip(false);
+        }}
+        onWheel={(e) => {
+          const el = stripRef.current;
+          if (!el) return;
+          if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+            el.scrollLeft += e.deltaY * 0.9;
+          }
+        }}
         style={{
           position: 'relative',
           zIndex: 18,
-          marginTop: 94,
+          marginTop: 84,
           padding: '8px 24px',
           display: 'flex',
           alignItems: 'center',
           gap: 8,
           overflowX: 'auto',
+          cursor: isDraggingStrip ? 'grabbing' : 'grab',
+          userSelect: 'none',
+          WebkitOverflowScrolling: 'touch',
         }}
       >
         {cars.map((c) => {
@@ -711,7 +755,10 @@ export const VehicleInspectorView: React.FC<VehicleInspectorViewProps> = ({
               key={c.id}
               type="button"
               data-car-chip={c.id}
-              onClick={() => onSelectCar(c.id)}
+              onClick={() => {
+                if (dragStateRef.current.moved) return;
+                onSelectCar(c.id);
+              }}
               style={{
                 display: 'inline-flex',
                 alignItems: 'center',
@@ -846,8 +893,36 @@ export const VehicleInspectorView: React.FC<VehicleInspectorViewProps> = ({
             )}
 
             {loadPct !== null && (
-              <div className="glass-panel" style={{ position: 'absolute', top: 12, left: 12, zIndex: 12, padding: '8px 14px', borderRadius: 999, fontFamily: 'var(--font-mono)', fontSize: 10, color: paint.uiBright }}>
-                {loadPct >= 92 ? 'PREPARING 3D MESH...' : `LOADING ${car.shortPill} • ${loadPct}%`}
+              <div
+                style={{
+                  position: 'absolute',
+                  top: '56%',
+                  left: '50%',
+                  transform: 'translate(-50%, -50%)',
+                  zIndex: 16,
+                  pointerEvents: 'none',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  alignItems: 'center',
+                  gap: 8,
+                  padding: '14px 24px',
+                  borderRadius: 16,
+                  background: 'rgba(10,12,16,0.82)',
+                  border: `1px solid ${paint.uiBright}88`,
+                  backdropFilter: 'blur(14px)',
+                  boxShadow: `0 12px 32px rgba(0,0,0,0.7), 0 0 24px ${paint.uiAccent}44`,
+                  minWidth: 190,
+                }}
+              >
+                <div style={{ fontFamily: 'var(--font-display)', fontSize: 22, fontWeight: 700, color: paint.uiBright, lineHeight: 1 }}>
+                  {loadPct}%
+                </div>
+                <div style={{ fontFamily: 'var(--font-mono)', fontSize: 9.5, letterSpacing: '0.16em', color: 'var(--text-secondary)', textTransform: 'uppercase' }}>
+                  {loadPct >= 92 ? 'PREPARING 3D...' : `LOADING ${car.shortPill}`}
+                </div>
+                <div style={{ width: 150, height: 3.5, borderRadius: 99, background: 'rgba(255,255,255,0.12)', overflow: 'hidden' }}>
+                  <div style={{ width: `${loadPct}%`, height: '100%', background: `linear-gradient(90deg, ${paint.uiAccent}, ${paint.uiBright})`, transition: 'width 0.14s ease' }} />
+                </div>
               </div>
             )}
 

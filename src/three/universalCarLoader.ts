@@ -125,6 +125,59 @@ export function preloadCarModels(specs: Pick<CarModelSpec, 'modelUrl' | 'modelFo
   });
 }
 
+/**
+ * Downloads & stores ALL model binaries into persistent Browser Cache API (disk)
+ * WITHOUT parsing all 18 into WebGL VRAM — keeping GPU cool while making car switches instant!
+ */
+export async function warmAllModelCaches(
+  specs: Pick<CarModelSpec, 'modelUrl'>[],
+  onProgress?: (done: number, total: number, pct: number) => void
+): Promise<void> {
+  const canCache = typeof window !== 'undefined' && 'caches' in window;
+  const total = specs.length;
+  if (!total) return;
+
+  let done = 0;
+  let cursor = 0;
+  const concurrency = getGpuProfile().isLowEnd ? 3 : 4;
+
+  const report = () => {
+    onProgress?.(done, total, Math.min(100, Math.round((done / total) * 100)));
+  };
+
+  const worker = async () => {
+    while (cursor < total) {
+      const idx = cursor++;
+      const url = specs[idx].modelUrl;
+      try {
+        if (canCache) {
+          const cache = await caches.open(MODEL_CACHE_NAME);
+          const hit = await cache.match(url);
+          if (hit) {
+            cachedCount += 1;
+            continue;
+          }
+          const res = await fetch(url);
+          if (res.ok) {
+            const clone = res.clone();
+            const size = Number(res.headers.get('content-length') || 0);
+            if (size === 0 || size > 10_000) {
+              await cache.put(url, clone);
+            }
+          }
+        }
+      } catch {
+        // Silently continue so offline/quota errors never block startup
+      } finally {
+        done += 1;
+        report();
+      }
+    }
+  };
+
+  await Promise.all(Array.from({ length: Math.min(concurrency, total) }, () => worker()));
+}
+
 function optimizeBaseTextures(root: THREE.Group, maxAniso: number): void {
   const seenTex = new Set<THREE.Texture>();
   root.traverse((obj) => {

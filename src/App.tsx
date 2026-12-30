@@ -1,5 +1,7 @@
 import React, { useEffect, useState } from 'react';
+import { Box, Eye, Home, Shuffle, type LucideIcon } from 'lucide-react';
 import { CAR_MODELS, getPaintById, type PaintFinish, type RimOption } from './data/cars';
+import { warmAllModelCaches } from './three/universalCarLoader';
 import { BrandLogo } from './components/BrandLogo';
 import { LoadingIntro } from './components/LoadingIntro';
 import { VehicleInspectorView } from './components/VehicleInspectorView';
@@ -10,17 +12,20 @@ import { ReserveModal } from './components/ReserveModal';
 
 type ActiveView = 'showroom' | 'configurator' | 'aerolab' | 'versus';
 
-const NAV_ITEMS: { id: ActiveView; label: string }[] = [
-  { id: 'showroom', label: 'Showroom' },
-  { id: 'configurator', label: '360° Studio' },
-  { id: 'aerolab', label: 'Aero & X-Ray Lab' },
-  { id: 'versus', label: 'Versus' },
+const NAV_ITEMS: { id: ActiveView; label: string; icon: LucideIcon }[] = [
+  { id: 'showroom', label: 'Showroom', icon: Home },
+  { id: 'configurator', label: '360° Studio', icon: Box },
+  { id: 'aerolab', label: 'Aero & X-Ray Lab', icon: Eye },
+  { id: 'versus', label: 'Versus', icon: Shuffle },
 ];
 
 export const App: React.FC = () => {
   const [introDone, setIntroDone] = useState(false);
-  const [initialPct, setInitialPct] = useState(12);
-  const [initialReady, setInitialReady] = useState(false);
+  const [firstCarPct, setFirstCarPct] = useState(10);
+  const [firstCarReady, setFirstCarReady] = useState(false);
+  const [cacheDone, setCacheDone] = useState(0);
+  const [cachePct, setCachePct] = useState(0);
+  const [cacheReady, setCacheReady] = useState(false);
   const [view, setView] = useState<ActiveView>('showroom');
   const [selectedCarId, setSelectedCarId] = useState<string>(CAR_MODELS[0].id);
   const [paint, setPaint] = useState<PaintFinish>(getPaintById(CAR_MODELS[0].defaultPaintId));
@@ -32,6 +37,21 @@ export const App: React.FC = () => {
   const [toast, setToast] = useState<string | null>(null);
 
   const selectedCar = CAR_MODELS.find((c) => c.id === selectedCarId) ?? CAR_MODELS[0];
+
+  // Pre-cache ALL 18 GLBs into persistent Browser Cache API during the loading screen!
+  useEffect(() => {
+    let active = true;
+    warmAllModelCaches(CAR_MODELS, (done, _total, pct) => {
+      if (!active) return;
+      setCacheDone(done);
+      setCachePct(pct);
+    }).then(() => {
+      if (active) setCacheReady(true);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   useEffect(() => {
     const root = document.documentElement;
@@ -60,17 +80,22 @@ export const App: React.FC = () => {
     if (navigateTo) setView(navigateTo);
   };
 
+  const combinedPct = Math.round(firstCarPct * 0.2 + cachePct * 0.8);
+  const allReady = firstCarReady && cacheReady;
+
   return (
     <div style={{ minHeight: '100vh', background: 'var(--bg-obsidian)', color: 'var(--text-primary)' }}>
       {!introDone && (
         <LoadingIntro
-          progressPct={initialPct}
-          ready={initialReady}
+          progressPct={combinedPct}
+          cachedDone={cacheDone}
+          cachedTotal={CAR_MODELS.length}
+          ready={allReady}
           onComplete={() => setIntroDone(true)}
         />
       )}
 
-      {/* Clean Minimal Topbar — Brabus G-Wagon Crest Logo + 4 Animated Navigation Tabs */}
+      {/* Frameless Bubble Navbar — Brand Open on Left, Glowing Pill Bubbles With Icons */}
       <header className="topbar">
         <button
           type="button"
@@ -78,20 +103,24 @@ export const App: React.FC = () => {
           style={{ display: 'flex', alignItems: 'center' }}
           aria-label="CARSVIEW Showroom home"
         >
-          <BrandLogo size={40} />
+          <BrandLogo size={38} />
         </button>
 
         <nav className="topbar-nav" aria-label="Primary navigation">
-          {NAV_ITEMS.map((item) => (
-            <button
-              key={item.id}
-              type="button"
-              className={`nav-link ${view === item.id ? 'active' : ''}`}
-              onClick={() => setView(item.id)}
-            >
-              {item.label}
-            </button>
-          ))}
+          {NAV_ITEMS.map((item) => {
+            const Icon = item.icon;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                className={`nav-bubble ${view === item.id ? 'active' : ''}`}
+                onClick={() => setView(item.id)}
+              >
+                <Icon size={15} />
+                <span>{item.label}</span>
+              </button>
+            );
+          })}
         </nav>
 
         <div style={{ width: 42 }} />
@@ -108,8 +137,8 @@ export const App: React.FC = () => {
               onPaintChange={setPaint}
               onOpenStudio={() => setView('configurator')}
               onOpenVersus={() => setView('versus')}
-              onInitialLoadProgress={setInitialPct}
-              onInitialLoadReady={() => setInitialReady(true)}
+              onInitialLoadProgress={setFirstCarPct}
+              onInitialLoadReady={() => setFirstCarReady(true)}
             />
           )}
 
