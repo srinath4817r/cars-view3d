@@ -6,7 +6,7 @@ import { clone as cloneSkeleton } from 'three/examples/jsm/utils/SkeletonUtils.j
 import type { CarModelSpec, PaintFinish, RimOption } from '../data/cars';
 import { getCarbonFiberTexture } from './textures';
 import { getGpuProfile } from './gpuProfile';
-import type { CarRig } from './types';
+import type { CarRig, OpenablePartId } from './types';
 
 const MODEL_CACHE_NAME = 'carsview-models-v2';
 
@@ -651,6 +651,128 @@ export async function createUniversalCarRig(
   wingGroup.visible = false;
   container.add(wingGroup);
 
+  // ---- Real Geometric Hinge Pivots for Articulated Doors / Hood / Boot (only on non-skinned multi-part GLBs!) ----
+  type HingeEntry = {
+    pivot: THREE.Group;
+    axis: 'x' | 'y' | 'z';
+    maxAngle: number;
+  };
+  const hinges = new Map<OpenablePartId, HingeEntry>();
+  const openableParts: OpenablePartId[] = [];
+
+  if (!isArena && !hasSkinned) {
+    const classifyPart = (mesh: THREE.Mesh): OpenablePartId | null => {
+      const chain: string[] = [];
+      let cur: THREE.Object3D | null = mesh;
+      while (cur && cur !== cloned) {
+        if (cur.name) chain.push(cur.name.toLowerCase());
+        cur = cur.parent;
+      }
+      const full = chain.join(' ');
+      if (
+        full.includes('shifter') ||
+        full.includes('steering') ||
+        full.includes('seat') ||
+        full.includes('caliper') ||
+        full.includes('wheel') ||
+        full.includes('sill') ||
+        full.includes('dash') ||
+        full.includes('latch') ||
+        full.includes('frame')
+      ) {
+        return null;
+      }
+      if (/door[_ ]?left[_ ]?rear|door[_ ]?bl\b|door[_ ]?rl\b/.test(full)) return 'doorRearLeft';
+      if (/door[_ ]?right[_ ]?rear|door[_ ]?br\b|door[_ ]?rr\b/.test(full)) return 'doorRearRight';
+      if (/door[_ ]?left|door[_ ]?l\b|doorl\d*|door_lf|door[_ ]?fl/.test(full)) return 'doorLeft';
+      if (/door[_ ]?right|door[_ ]?r\b|doorr\d*|door_rf|door[_ ]?fr/.test(full)) return 'doorRight';
+      if (/motorhood|carbon_hood|lod_a_hood|\bhood\b|hood_\d|hoodcarbon|bonnet/.test(full) && !full.includes('int_bonnet')) return 'hood';
+      if (/lod_a_boot|tailgate|\btrunk\b|enginetrunk/.test(full) && !full.includes('boot_plastic')) return 'trunk';
+      return null;
+    };
+
+    const buckets = new Map<OpenablePartId, THREE.Mesh[]>();
+    container.updateMatrixWorld(true);
+    cloned.traverse((obj) => {
+      if ((obj as THREE.Mesh).isMesh) {
+        const m = obj as THREE.Mesh;
+        const pid = classifyPart(m);
+        if (pid) {
+          const arr = buckets.get(pid) ?? [];
+          arr.push(m);
+          buckets.set(pid, arr);
+        }
+      }
+    });
+
+    const pBox = new THREE.Box3();
+    const tmpBox = new THREE.Box3();
+    const partSize = new THREE.Vector3();
+
+    buckets.forEach((meshes, pid) => {
+      if (meshes.length === 0) return;
+      pBox.makeEmpty();
+      meshes.forEach((m) => {
+        if (!m.geometry.boundingBox) m.geometry.computeBoundingBox();
+        if (m.geometry.boundingBox) {
+          tmpBox.copy(m.geometry.boundingBox).applyMatrix4(m.matrixWorld);
+          pBox.union(tmpBox);
+        }
+      });
+      if (pBox.isEmpty()) return;
+      pBox.getSize(partSize);
+      // Skip tiny stray decorative fragments (must be meaningful movable panel!)
+      const maxDim = Math.max(partSize.x, partSize.y, partSize.z);
+      if (maxDim < 0.35 || maxDim > 3.2) return;
+
+      const hingePos = new THREE.Vector3();
+      let axis: 'x' | 'y' | 'z' = 'y';
+      let maxAngle = 0.85;
+
+      if (pid === 'doorLeft' || pid === 'doorRearLeft') {
+        const centerX = (pBox.min.x + pBox.max.x) * 0.5;
+        const outerX = centerX < 0 ? pBox.min.x : pBox.max.x;
+        hingePos.set(outerX, (pBox.min.y + pBox.max.y) * 0.5, pBox.max.z);
+        axis = 'y';
+        // Right-hand rule around +Y: vector (0,0,-L) rotates to x' = -L*sin(theta)
+        // To swing OUTWARD to -X (left side), theta must be POSITIVE!
+        maxAngle = centerX < 0 ? 0.88 : -0.88;
+      } else if (pid === 'doorRight' || pid === 'doorRearRight') {
+        const centerX = (pBox.min.x + pBox.max.x) * 0.5;
+        const outerX = centerX > 0 ? pBox.max.x : pBox.min.x;
+        hingePos.set(outerX, (pBox.min.y + pBox.max.y) * 0.5, pBox.max.z);
+        axis = 'y';
+        // To swing OUTWARD to +X (right side), theta must be NEGATIVE!
+        maxAngle = centerX > 0 ? -0.88 : 0.88;
+      } else if (pid === 'hood') {
+        // Front engine bonnet opens from windshield edge (min Z if in front, max Z if rear-engine)
+        const centerZ = (pBox.min.z + pBox.max.z) * 0.5;
+        const hingeZ = centerZ >= 0 ? pBox.min.z : pBox.max.z;
+        hingePos.set((pBox.min.x + pBox.max.x) * 0.5, pBox.max.y, hingeZ);
+        axis = 'x';
+        maxAngle = centerZ >= 0 ? -0.68 : 0.68;
+      } else if (pid === 'trunk') {
+        const centerZ = (pBox.min.z + pBox.max.z) * 0.5;
+        const hingeZ = centerZ <= 0 ? pBox.max.z : pBox.min.z;
+        hingePos.set((pBox.min.x + pBox.max.x) * 0.5, pBox.max.y, hingeZ);
+        axis = 'x';
+        maxAngle = centerZ <= 0 ? 0.72 : -0.72;
+      }
+
+      const pivot = new THREE.Group();
+      pivot.position.copy(hingePos);
+      container.add(pivot);
+      container.updateMatrixWorld(true);
+
+      meshes.forEach((m) => {
+        pivot.attach(m);
+      });
+
+      hinges.set(pid, { pivot, axis, maxAngle });
+      openableParts.push(pid);
+    });
+  }
+
   // ---- Holographic Internal X-Ray Powertrain Skeleton (skipped in Arena!) ----
   const xrayGroup = new THREE.Group();
   const xrayWireMat = new THREE.MeshBasicMaterial({
@@ -757,6 +879,15 @@ export async function createUniversalCarRig(
     exteriorMeshes,
     anchorPointsLocal,
     accentLightMaterials: [],
+    openableParts,
+    setPartOpen: (part, amount) => {
+      const h = hinges.get(part);
+      if (!h) return;
+      const f = Math.max(0, Math.min(1, amount));
+      if (h.axis === 'y') h.pivot.rotation.y = h.maxAngle * f;
+      else if (h.axis === 'x') h.pivot.rotation.x = h.maxAngle * f;
+      else h.pivot.rotation.z = h.maxAngle * f;
+    },
     setPaint: (paint) => {
       currentPaint = paint;
       bodyPaintMat.color.set(paint.hex);

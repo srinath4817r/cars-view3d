@@ -11,7 +11,7 @@ import {
   type PaintFinish,
   type RimOption,
 } from '../data/cars';
-import type { CarRig } from '../three/types';
+import type { CarRig, OpenablePartId } from '../three/types';
 import { createUniversalCarRig } from '../three/universalCarLoader';
 import { getStudioFloorTexture } from '../three/textures';
 import { disposeSharedEnv, getGpuProfile, getSharedEnvTexture } from '../three/gpuProfile';
@@ -94,6 +94,11 @@ export const ConfiguratorStudioView: React.FC<ConfiguratorStudioViewProps> = ({
   const [zoomPct, setZoomPct] = useState(72);
   const [loadPct, setLoadPct] = useState<number | null>(null);
   const [snapshotBundle, setSnapshotBundle] = useState<CarSnapshotBundle | null>(null);
+  const [availableParts, setAvailableParts] = useState<OpenablePartId[]>([]);
+  const [openTargets, setOpenTargets] = useState<Partial<Record<OpenablePartId, boolean>>>({});
+  const openTargetsRef = useRef<Partial<Record<OpenablePartId, boolean>>>({});
+  const openCurrentRef = useRef<Partial<Record<OpenablePartId, number>>>({});
+  openTargetsRef.current = openTargets;
 
   spinActiveRef.current = autoSpin && preset !== 'interior';
 
@@ -306,6 +311,24 @@ export const ConfiguratorStudioView: React.FC<ConfiguratorStudioViewProps> = ({
       controls.update();
       if (camera.position.distanceToSquared(prevPos) > 1e-6) active = true;
 
+      // Smoothly animate articulated doors / bonnet / boot hinges!
+      if (rigRef.current && rigRef.current.openableParts.length > 0) {
+        for (const pid of rigRef.current.openableParts) {
+          const tgt = openTargetsRef.current[pid] ? 1 : 0;
+          const cur = openCurrentRef.current[pid] ?? 0;
+          if (Math.abs(tgt - cur) > 0.004) {
+            const next = cur + (tgt - cur) * 0.14;
+            openCurrentRef.current[pid] = next;
+            rigRef.current.setPartOpen(pid, next);
+            active = true;
+          } else if (cur !== tgt) {
+            openCurrentRef.current[pid] = tgt;
+            rigRef.current.setPartOpen(pid, tgt);
+            active = true;
+          }
+        }
+      }
+
       if (active) {
         dirtyRef.current = false;
         renderer.render(scene, camera);
@@ -355,6 +378,9 @@ export const ConfiguratorStudioView: React.FC<ConfiguratorStudioViewProps> = ({
         }
         slot.add(rig.group);
         rigRef.current = rig;
+        setAvailableParts(rig.openableParts);
+        setOpenTargets({});
+        openCurrentRef.current = {};
         setLoadPct(null);
         dirtyRef.current = true;
         refreshPaintSnapshots(rig, paint);
@@ -627,6 +653,94 @@ export const ConfiguratorStudioView: React.FC<ConfiguratorStudioViewProps> = ({
               <Plus size={12} />
             </button>
           </div>
+        </div>
+
+        {/* Doors, Bonnet & Boot / Dickey Controls (only shown for GLBs with real movable parts!) */}
+        <div style={{ borderTop: '1px solid rgba(255,255,255,0.08)', paddingTop: 12 }}>
+          <div style={{ fontFamily: 'var(--font-mono)', fontSize: 9.5, letterSpacing: '0.16em', color: 'var(--text-muted)', marginBottom: 8 }}>
+            DOORS &amp; BONNET
+          </div>
+          {availableParts.length === 0 ? (
+            <div style={{ fontFamily: 'var(--font-mono)', fontSize: 9.5, color: 'var(--text-muted)', lineHeight: 1.45 }}>
+              Sealed body mesh on this model. Try <strong style={{ color: 'var(--amber-bright)' }}>LaFerrari</strong>, <strong style={{ color: 'var(--amber-bright)' }}>Revuelto</strong>, <strong style={{ color: 'var(--amber-bright)' }}>911 GT3 RS</strong>, <strong style={{ color: 'var(--amber-bright)' }}>M5 F90</strong>, or <strong style={{ color: 'var(--amber-bright)' }}>McLaren P1</strong>.
+            </div>
+          ) : (
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 6 }}>
+              {availableParts.some((p) => p.startsWith('door')) && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    const doors = availableParts.filter((p) => p.startsWith('door'));
+                    const allOpen = doors.every((d) => openTargets[d]);
+                    const next: Partial<Record<OpenablePartId, boolean>> = { ...openTargets };
+                    doors.forEach((d) => {
+                      next[d] = !allOpen;
+                    });
+                    setOpenTargets(next);
+                    dirtyRef.current = true;
+                  }}
+                  style={{
+                    gridColumn: '1 / -1',
+                    padding: '8px 10px',
+                    borderRadius: 9,
+                    fontFamily: 'var(--font-display)',
+                    fontSize: 10,
+                    fontWeight: 700,
+                    letterSpacing: '0.08em',
+                    textTransform: 'uppercase',
+                    background: availableParts.filter((p) => p.startsWith('door')).every((d) => openTargets[d])
+                      ? 'var(--amber-soft)'
+                      : 'rgba(255,255,255,0.04)',
+                    color: availableParts.filter((p) => p.startsWith('door')).every((d) => openTargets[d])
+                      ? 'var(--amber-bright)'
+                      : 'var(--text-primary)',
+                    border: availableParts.filter((p) => p.startsWith('door')).every((d) => openTargets[d])
+                      ? '1px solid var(--border-amber-bright)'
+                      : '1px solid rgba(255,255,255,0.1)',
+                  }}
+                >
+                  {availableParts.filter((p) => p.startsWith('door')).every((d) => openTargets[d])
+                    ? 'Close All Doors'
+                    : 'Open All Doors'}
+                </button>
+              )}
+              {availableParts.map((pid) => {
+                const labels: Record<OpenablePartId, string> = {
+                  doorLeft: 'Left Door',
+                  doorRight: 'Right Door',
+                  doorRearLeft: 'Rear L Door',
+                  doorRearRight: 'Rear R Door',
+                  hood: 'Engine Bonnet',
+                  trunk: 'Boot / Dickey',
+                };
+                const isOpen = Boolean(openTargets[pid]);
+                return (
+                  <button
+                    key={pid}
+                    type="button"
+                    onClick={() => {
+                      setOpenTargets((prev) => ({ ...prev, [pid]: !prev[pid] }));
+                      dirtyRef.current = true;
+                    }}
+                    style={{
+                      padding: '7px 8px',
+                      borderRadius: 8,
+                      fontFamily: 'var(--font-display)',
+                      fontSize: 9.5,
+                      fontWeight: 600,
+                      letterSpacing: '0.06em',
+                      textTransform: 'uppercase',
+                      background: isOpen ? 'var(--amber-soft)' : 'rgba(255,255,255,0.03)',
+                      color: isOpen ? 'var(--amber-bright)' : 'var(--text-secondary)',
+                      border: isOpen ? '1px solid var(--border-amber)' : '1px solid rgba(255,255,255,0.08)',
+                    }}
+                  >
+                    {labels[pid]}
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </div>
       </aside>
 

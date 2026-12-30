@@ -46,20 +46,25 @@ const EXTERIOR_ANGLES: Record<
  * - Glowing color-synced sweep arc + sporty angled needle tip + crisp digital readout
  */
 const RadialGauge: React.FC<{
-  valueText: string;
+  targetValue: number;
+  decimals?: number;
   unit: string;
   label: string;
   pct: number;
   accent: string;
   accentBright: string;
-}> = ({ valueText, unit, label, pct, accent, accentBright }) => {
-  const clamped = Math.max(0.08, Math.min(1, pct));
+  animT: number;
+}> = ({ targetValue, decimals = 0, unit, label, pct, accent, accentBright, animT }) => {
+  const eased = Math.max(0, Math.min(1, animT));
+  const displayPct = Math.max(0.06, Math.min(1, pct * eased));
+  const displayNum = (targetValue * eased).toFixed(decimals);
+  const valueText = decimals > 0 ? `${displayNum}s` : `${Math.round(Number(displayNum))}`;
   const r = 41;
   const cx = 56;
   const cy = 54;
   const startAngle = -220;
   const sweep = 260;
-  const endAngle = startAngle + sweep * clamped;
+  const endAngle = startAngle + sweep * displayPct;
   const redStart = startAngle + sweep * 0.8;
   const toRad = (deg: number) => (deg * Math.PI) / 180;
   const polar = (deg: number, rad = r) => ({
@@ -211,6 +216,7 @@ export const VehicleInspectorView: React.FC<VehicleInspectorViewProps> = ({
   const [angle, setAngle] = useState<AnglePreset>('front');
   const [hudTab, setHudTab] = useState<HudTab>('power');
   const [spinning, setSpinning] = useState(true);
+  const [gaugeAnim, setGaugeAnim] = useState(0);
   const [loadPct, setLoadPct] = useState<number | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [snapshotBundle, setSnapshotBundle] = useState<CarSnapshotBundle | null>(null);
@@ -249,6 +255,23 @@ export const VehicleInspectorView: React.FC<VehicleInspectorViewProps> = ({
       active = false;
     };
   }, [cars]);
+
+  // Smooth sweep-up animation for all 4 sporty tachometer gauges whenever car changes!
+  useEffect(() => {
+    setGaugeAnim(0);
+    let raf = 0;
+    const start = performance.now();
+    const duration = 720;
+    const tick = (now: number) => {
+      const raw = Math.min(1, (now - start) / duration);
+      // Cubic ease-out for punchy motorsport needle sweep
+      const eased = 1 - Math.pow(1 - raw, 3);
+      setGaugeAnim(eased);
+      if (raw < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [car.id]);
 
   useEffect(() => {
     const el = stripRef.current?.querySelector(`[data-car-chip="${car.id}"]`) as HTMLElement | null;
@@ -1048,7 +1071,6 @@ export const VehicleInspectorView: React.FC<VehicleInspectorViewProps> = ({
             <span>
               <strong style={{ color: paint.uiBright }}>{car.bayNumber}</strong> | RACE TELEMETRY
             </span>
-            <span style={{ color: '#4ade80' }}>{car.modelSizeLabel}</span>
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: 11, paddingBottom: 10, borderBottom: '1px solid rgba(255,255,255,0.07)' }}>
@@ -1063,12 +1085,12 @@ export const VehicleInspectorView: React.FC<VehicleInspectorViewProps> = ({
             </div>
           </div>
 
-          {/* 4 Sporty Motorsport Tachometer Gauges */}
+          {/* 4 Sporty Motorsport Tachometer Gauges (animated sweep-up on car switch!) */}
           <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-            <RadialGauge valueText={`${car.horsepower}`} unit="HP" label="Power" pct={car.horsepower / 1500} accent={paint.uiAccent} accentBright={paint.uiBright} />
-            <RadialGauge valueText={`${car.zeroToHundred.toFixed(1)}s`} unit="0-100" label="Launch" pct={2.3 / car.zeroToHundred} accent={paint.uiAccent} accentBright={paint.uiBright} />
-            <RadialGauge valueText={`${car.topSpeedKmh}`} unit="KM/H" label="Speed" pct={car.topSpeedKmh / 440} accent={paint.uiAccent} accentBright={paint.uiBright} />
-            <RadialGauge valueText={`${car.torqueNm}`} unit="NM" label="Torque" pct={car.torqueNm / 1600} accent={paint.uiAccent} accentBright={paint.uiBright} />
+            <RadialGauge targetValue={car.horsepower} unit="HP" label="Power" pct={car.horsepower / 1500} accent={paint.uiAccent} accentBright={paint.uiBright} animT={gaugeAnim} />
+            <RadialGauge targetValue={car.zeroToHundred} decimals={1} unit="0-100" label="Launch" pct={2.3 / car.zeroToHundred} accent={paint.uiAccent} accentBright={paint.uiBright} animT={gaugeAnim} />
+            <RadialGauge targetValue={car.topSpeedKmh} unit="KM/H" label="Speed" pct={car.topSpeedKmh / 440} accent={paint.uiAccent} accentBright={paint.uiBright} animT={gaugeAnim} />
+            <RadialGauge targetValue={car.torqueNm} unit="NM" label="Torque" pct={car.torqueNm / 1600} accent={paint.uiAccent} accentBright={paint.uiBright} animT={gaugeAnim} />
           </div>
 
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 4, padding: 3, borderRadius: 10, background: 'rgba(255,255,255,0.03)' }}>

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 
 interface BrandLogoProps {
   compact?: boolean;
@@ -6,61 +6,46 @@ interface BrandLogoProps {
 }
 
 /**
- * Loads user-provided high-res Brabus G-Wagon logo from /logos/carsview-brabus.png
- * once uploaded; falls back cleanly to crisp monogram ring until then.
+ * Uses the user's transparent black GT coupe side-profile cutout (/logos/carsview-logo.png)
+ * with a subtle champagne-silver rim backlight so it reads crisply on dark obsidian UI.
  */
-export const BrandLogo: React.FC<BrandLogoProps> = ({ compact = false, size = 40 }) => {
-  const [imgFailed, setImgFailed] = useState(false);
+export const BrandLogo: React.FC<BrandLogoProps> = ({ compact = false, size = 38 }) => {
+  const carHeight = compact ? Math.round(size * 0.56) : Math.max(28, Math.round(size * 0.8));
 
   return (
     <div
       style={{
         display: 'inline-flex',
         alignItems: 'center',
-        gap: compact ? 8 : 11,
+        gap: compact ? 8 : 12,
         userSelect: 'none',
       }}
     >
-      {!imgFailed ? (
+      <div
+        style={{
+          position: 'relative',
+          display: 'inline-flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          padding: compact ? '6px 10px' : '5px 10px',
+          borderRadius: 999,
+          background:
+            'radial-gradient(ellipse 75% 75% at 50% 55%, rgba(255,235,200,0.16) 0%, rgba(16,18,24,0.35) 72%, transparent 100%)',
+        }}
+      >
         <img
-          src="/logos/carsview-brabus.png"
+          src="/logos/carsview-logo.png"
           alt="CARSVIEW"
-          width={size}
-          height={size}
-          onError={() => setImgFailed(true)}
           style={{
-            width: size,
-            height: size,
-            borderRadius: '50%',
-            objectFit: 'cover',
+            height: carHeight,
+            width: 'auto',
+            objectFit: 'contain',
             display: 'block',
-            filter: 'drop-shadow(0 0 10px rgba(245,158,45,0.35))',
+            filter:
+              'brightness(1.22) drop-shadow(0 0 1px rgba(255,255,255,0.75)) drop-shadow(0 0 10px rgba(255,205,130,0.38))',
           }}
         />
-      ) : (
-        <div
-          style={{
-            width: size,
-            height: size,
-            borderRadius: '50%',
-            border: '1.8px solid rgba(255,190,99,0.7)',
-            background: 'radial-gradient(circle at 35% 30%, #262930 0%, #0d0f13 78%)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            fontFamily: 'var(--font-display)',
-            fontWeight: 700,
-            fontSize: Math.max(12, Math.round(size * 0.36)),
-            letterSpacing: '-0.04em',
-            color: 'var(--amber-bright)',
-            boxShadow: '0 0 14px rgba(245,158,45,0.28)',
-            flexShrink: 0,
-          }}
-          aria-label="CARSVIEW monogram"
-        >
-          CV
-        </div>
-      )}
+      </div>
 
       {!compact && (
         <div style={{ display: 'flex', flexDirection: 'column', lineHeight: 1 }}>
@@ -68,7 +53,7 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({ compact = false, size = 40
             style={{
               fontFamily: 'var(--font-display)',
               fontWeight: 700,
-              fontSize: 18,
+              fontSize: 17,
               letterSpacing: '0.2em',
               color: 'var(--text-primary)',
             }}
@@ -80,7 +65,7 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({ compact = false, size = 40
               marginTop: 3,
               fontFamily: 'var(--font-mono)',
               fontSize: 8.5,
-              letterSpacing: '0.28em',
+              letterSpacing: '0.26em',
               color: 'var(--text-muted)',
               textTransform: 'uppercase',
             }}
