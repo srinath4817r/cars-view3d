@@ -53,6 +53,13 @@ export const App: React.FC = () => {
     };
   }, []);
 
+  // Prevent native browser ghost-dragging of ANY logo, thumbnail, or UI image across the whole app
+  useEffect(() => {
+    const blockDrag = (e: DragEvent) => e.preventDefault();
+    document.addEventListener('dragstart', blockDrag, true);
+    return () => document.removeEventListener('dragstart', blockDrag, true);
+  }, []);
+
   useEffect(() => {
     const root = document.documentElement;
     root.dataset.car = selectedCar.silhouette;

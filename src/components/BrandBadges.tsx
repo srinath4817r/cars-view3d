@@ -77,12 +77,15 @@ export const BrandBadge: React.FC<{ carId: string; size?: number }> = ({ carId, 
         alt={getMarqueDisplayName(marque)}
         width={size}
         height={size}
+        draggable={false}
+        onDragStart={(e) => e.preventDefault()}
         onError={() => setFailed(true)}
         style={{
           width: size,
           height: size,
           objectFit: 'contain',
           display: 'block',
+          pointerEvents: 'none',
         }}
       />
     );

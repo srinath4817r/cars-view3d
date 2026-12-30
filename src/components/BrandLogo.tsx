@@ -36,11 +36,14 @@ export const BrandLogo: React.FC<BrandLogoProps> = ({ compact = false, size = 38
         <img
           src="/logos/carsview-logo.png"
           alt="CARSVIEW"
+          draggable={false}
+          onDragStart={(e) => e.preventDefault()}
           style={{
             height: carHeight,
             width: 'auto',
             objectFit: 'contain',
             display: 'block',
+            pointerEvents: 'none',
             filter:
               'brightness(1.22) drop-shadow(0 0 1px rgba(255,255,255,0.75)) drop-shadow(0 0 10px rgba(255,205,130,0.38))',
           }}

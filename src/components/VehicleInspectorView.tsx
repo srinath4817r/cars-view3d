@@ -803,12 +803,15 @@ export const VehicleInspectorView: React.FC<VehicleInspectorViewProps> = ({
                 <img
                   src={thumbMap[c.id]}
                   alt=""
+                  draggable={false}
+                  onDragStart={(e) => e.preventDefault()}
                   style={{
                     width: 34,
                     height: 18,
                     borderRadius: 4,
                     objectFit: 'cover',
                     background: '#13151b',
+                    pointerEvents: 'none',
                   }}
                 />
               )}

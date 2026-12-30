@@ -91,6 +91,22 @@ textarea {
   outline: none;
 }
 
+img,
+svg {
+  -webkit-user-drag: none;
+  user-drag: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+button,
+.topbar,
+.nav-bubble {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-user-drag: none;
+}
+
 button {
   cursor: pointer;
 }
